@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tesorería del Beyonder · Grimorio de Pociones</title>
+  <style>
+    /* ==========================================================
+       [TEMA 1] VARIABLES EN :root
+       Aquí se guardan los colores, espacios y bordes una sola vez.
+       Luego se usan en todo el CSS con var(--nombre).
+       Si cambias un valor aquí, cambia en toda la página.
+       ========================================================== */
+    :root {
+      --color-fondo: #0f0d12;
+      --color-tarjeta: #1b1720;
+      --color-tarjeta-2: #241f2b;
+      --color-texto: #e9e2d0;
+      --color-suave: #9a9187;
+      --color-dorado: #c9a24a;
+      --color-ingreso: #6fbf73;
+      --color-gasto: #c0473f;
+      --color-borde: #3a3242;
+      --radio: 10px;
+      --espacio: 16px;
+      --sombra: 0 6px 18px rgba(0, 0, 0, 0.45);
+      --fuente-titulo: Georgia, "Times New Roman", serif;
+      --fuente: "Segoe UI", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--fuente);
+      background: var(--color-fondo);
+      color: var(--color-texto);
+    }
+
+    header {
+      background: linear-gradient(180deg, #2a1f2f, var(--color-fondo));
+      border-bottom: 1px solid var(--color-dorado);
+      padding: calc(var(--espacio) * 1.5) var(--espacio);
+      text-align: center;
+    }
+    header h1 {
+      margin: 0;
+      font-family: var(--fuente-titulo);
+      color: var(--color-dorado);
+      font-size: 1.8rem;
+      letter-spacing: 1px;
+    }
+    header p { margin: 6px 0 0; color: var(--color-suave); font-style: italic; }
+
+    .contenedor {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: var(--espacio);
+    }
+
+    h2 {
+      font-family: var(--fuente-titulo);
+      color: var(--color-dorado);
+      margin-top: 0;
+      font-size: 1.25rem;
+    }
+
+    /* ==========================================================
+       [TEMA 2] FLEXBOX
+       Las 3 tarjetas de resumen (Ingresos, Gastos, Saldo) se
+       acomodan en una fila con display:flex. Se reparten el
+       espacio con flex:1 y bajan de línea en pantallas chicas
+       gracias a flex-wrap.
+       ========================================================== */
+    .resumen {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--espacio);
+      margin-bottom: var(--espacio);
+    }
+    .tarjeta-resumen {
+      flex: 1 1 200px;
+      display: flex;              /* Flexbox también dentro de cada tarjeta */
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--color-tarjeta);
+      border: 1px solid var(--color-borde);
+      border-radius: var(--radio);
+      box-shadow: var(--sombra);
+      padding: var(--espacio);
+      border-top: 4px solid var(--color-borde);
+    }
+    .tarjeta-resumen span   { color: var(--color-suave); font-size: .9rem; }
+    .tarjeta-resumen strong { font-size: 1.6rem; margin-top: 4px; font-family: var(--fuente-titulo); }
+    .tarjeta-resumen.ingresos { border-top-color: var(--color-ingreso); }
+    .tarjeta-resumen.gastos   { border-top-color: var(--color-gasto); }
+    .tarjeta-resumen.saldo    { border-top-color: var(--color-dorado); }
+    .positivo { color: var(--color-ingreso); }
+    .negativo { color: var(--color-gasto); }
+
+    /* ==========================================================
+       [TEMA 3] CSS GRID
+       a) .layout: divide la página en 2 columnas (formulario a la
+          izquierda, historial a la derecha). En celular, 1 columna.
+       b) .grimorio: las tarjetas de los caminos se acomodan solas
+          en columnas con repeat(auto-fill, minmax(...)).
+       ========================================================== */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: var(--espacio);
+      align-items: start;
+    }
+    @media (max-width: 760px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .grimorio {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: var(--espacio);
+    }
+
+    .panel {
+      background: var(--color-tarjeta);
+      border: 1px solid var(--color-borde);
+      border-radius: var(--radio);
+      box-shadow: var(--sombra);
+      padding: var(--espacio);
+      margin-bottom: var(--espacio);
+    }
+
+    /* Formulario */
+    .campo { margin-bottom: 12px; }
+    .campo label { display: block; font-weight: 600; margin-bottom: 4px; font-size: .9rem; }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      background: var(--color-tarjeta-2);
+      color: var(--color-texto);
+      border: 1px solid var(--color-borde);
+      border-radius: 8px;
+      font: inherit;
+    }
+    input:focus, select:focus {
+      outline: 2px solid var(--color-dorado);
+      border-color: transparent;
+    }
+    /* Estilo de error de la validación (TEMA 5) */
+    .campo input.invalido, .campo select.invalido {
+      border-color: var(--color-gasto);
+      background: #2b1517;
+    }
+    .error {
+      color: var(--color-gasto);
+      font-size: .8rem;
+      min-height: 1em;
+      display: block;
+      margin-top: 2px;
+    }
+    .mensaje {
+      padding: 10px;
+      border-radius: 8px;
+      font-size: .9rem;
+      margin-top: 10px;
+      display: none;
+    }
+    .mensaje.ok    { display: block; background: #1d3320; color: var(--color-ingreso); }
+    .mensaje.falla { display: block; background: #3a1a1a; color: #f0a39d; }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .btn-principal {
+      width: 100%;
+      background: var(--color-dorado);
+      color: #1a1408;
+      font-weight: 700;
+    }
+    .btn-principal:hover { filter: brightness(1.1); }
+
+    /* Filtros del historial (también con Flexbox) */
+    .filtros { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .filtros button { background: var(--color-tarjeta-2); color: var(--color-texto); }
+    .filtros button.activo { background: var(--color-dorado); color: #1a1408; }
+
+    /* Lista del historial */
+    .historial { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; }
+    .movimiento {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      border-left: 4px solid var(--color-borde);
+      border-bottom: 1px solid var(--color-borde);
+    }
+    .movimiento.ingreso { border-left-color: var(--color-ingreso); }
+    .movimiento.gasto   { border-left-color: var(--color-gasto); }
+    .movimiento .info small { color: var(--color-suave); display: block; }
+    .movimiento .monto { font-weight: 700; white-space: nowrap; }
+    .btn-borrar { background: transparent; color: var(--color-suave); padding: 4px 8px; }
+    .btn-borrar:hover { color: var(--color-gasto); }
+    .vacio { color: var(--color-suave); text-align: center; padding: 20px; }
+
+    .pie-historial {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      font-size: .85rem;
+      color: var(--color-suave);
+    }
+    .btn-limpiar { background: #3a1a1a; color: #f0a39d; }
+    .btn-limpiar.confirmar { background: var(--color-gasto); color: #fff; }
+
+    /* Grimorio de pociones */
+    .barra-grimorio {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: var(--espacio);
+    }
+    .barra-grimorio input { flex: 1 1 260px; }
+    .barra-grimorio span  { align-self: center; color: var(--color-suave); font-size: .85rem; }
+
+    .camino {
+      background: var(--color-tarjeta-2);
+      border: 1px solid var(--color-borde);
+      border-radius: var(--radio);
+      padding: 12px;
+    }
+    .camino h3 {
+      margin: 0;
+      font-family: var(--fuente-titulo);
+      color: var(--color-dorado);
+      font-size: 1.1rem;
+    }
+    .camino .desc { color: var(--color-suave); font-size: .82rem; margin: 4px 0 10px; }
+    .secuencias { list-style: none; margin: 0; padding: 0; }
+    .secuencia {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 0;
+      border-bottom: 1px dashed var(--color-borde);
+      font-size: .88rem;
+    }
+    .secuencia .num { color: var(--color-dorado); font-weight: 700; margin-right: 6px; }
+    .btn-comprar {
+      background: transparent;
+      border: 1px solid var(--color-dorado);
+      color: var(--color-dorado);
+      padding: 3px 8px;
+      font-size: .78rem;
+      white-space: nowrap;
+    }
+    .btn-comprar:hover { background: var(--color-dorado); color: #1a1408; }
+    .dios {
+      margin-top: 8px;
+      text-align: center;
+      font-family: var(--fuente-titulo);
+      font-style: italic;
+      color: var(--color-texto);
+      font-size: .9rem;
+    }
+    footer { text-align: center; color: var(--color-suave); font-size: .75rem; padding: 20px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>⚜ Tesorería del Beyonder ⚜</h1>
+    <p>Lleva las cuentas de tu ascenso: cada fórmula de poción cuesta caro.</p>
+  </header>
+
+  <main class="contenedor">
+
+    <!-- Tarjetas de resumen: usan FLEXBOX (TEMA 2) -->
+    <section class="resumen">
+      <div class="tarjeta-resumen ingresos">
+        <span>Ingresos</span>
+        <strong id="totalIngresos">£0.00</strong>
+      </div>
+      <div class="tarjeta-resumen gastos">
+        <span>Gastos</span>
+        <strong id="totalGastos">£0.00</strong>
+      </div>
+      <div class="tarjeta-resumen saldo">
+        <span>Saldo</span>
+        <strong id="saldo">£0.00</strong>
+      </div>
+    </section>
+
+    <!-- Formulario + historial: usan CSS GRID (TEMA 3) -->
+    <section class="layout">
+
+      <div class="panel">
+        <h2>Nuevo movimiento</h2>
+        <!-- novalidate: desactiva los globos del navegador para validar nosotros con JS (TEMA 5) -->
+        <form id="formulario" novalidate>
+          <div class="campo">
+            <label for="descripcion">Descripción</label>
+            <input type="text" id="descripcion" placeholder="Ej. Salario de Nighthawk, Ingredientes">
+            <small class="error" id="errorDescripcion"></small>
+          </div>
+          <div class="campo">
+            <label for="monto">Monto (libras £)</label>
+            <input type="number" id="monto" placeholder="0.00" step="0.01">
+            <small class="error" id="errorMonto"></small>
+          </div>
+          <div class="campo">
+            <label for="tipo">Tipo</label>
+            <select id="tipo">
+              <option value="">-- Selecciona --</option>
+              <option value="ingreso">Ingreso</option>
+              <option value="gasto">Gasto</option>
+            </select>
+            <small class="error" id="errorTipo"></small>
+          </div>
+          <button type="submit" class="btn-principal">Registrar</button>
+          <div class="mensaje" id="mensaje"></div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Historial</h2>
+        <div class="filtros">
+          <button type="button" data-filtro="todos" class="activo">Todos</button>
+          <button type="button" data-filtro="ingreso">Ingresos</button>
+          <button type="button" data-filtro="gasto">Gastos</button>
+        </div>
+        <ul class="historial" id="historial"></ul>
+        <div class="pie-historial">
+          <span id="contador">0 movimientos</span>
+          <button type="button" class="btn-limpiar" id="btnLimpiar">Borrar todo</button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Grimorio: enciclopedia de caminos. Tarjetas con CSS GRID (TEMA 3) -->
+    <section class="panel">
+      <h2>📜 Grimorio de Pociones: los caminos hacia la divinidad</h2>
+      <div class="barra-grimorio">
+        <input type="search" id="buscador" placeholder="Busca un camino o secuencia (ej. Payaso, Marinero)...">
+        <span id="contadorGrimorio"></span>
+      </div>
+      <div class="mensaje" id="mensajeGrimorio"></div>
+      <div class="grimorio" id="grimorio"></div>
+    </section>
+  </main>
+
+  <footer>Proyecto escolar de fans inspirado en la novela <em>Lord of the Mysteries</em>. Los precios son inventados.</footer>
+
+  <script>
+    // ==========================================================
+    // [TEMA 6] localStorage CON JSON
+    // localStorage solo guarda TEXTO. Por eso:
+    //  - Para guardar: convertimos el arreglo a texto con JSON.stringify()
+    //  - Para leer:    convertimos el texto a arreglo con JSON.parse()
+    // ==========================================================
+    const CLAVE = "beyonder_movimientos";
+
+    function cargarMovimientos() {
+      try {
+        const texto = localStorage.getItem(CLAVE);      // lee el texto guardado
+        return texto ? JSON.parse(texto) : [];          // texto -> arreglo
+      } catch (e) {
+        return [];                                      // si el texto está dañado, empieza vacío
+      }
+    }
+
+    function guardarMovimientos() {
+      localStorage.setItem(CLAVE, JSON.stringify(movimientos)); // arreglo -> texto
+    }
+
+    // Estado de la app
+    let movimientos = cargarMovimientos();
+    let filtroActual = "todos";
+
+    // Datos del grimorio: cada camino con sus secuencias de la 9 a la 5 y su Secuencia 0
+    const CAMINOS = [
+      { nombre: "Vidente",     desc: "Adivinación, ilusiones y engaño. El camino de quien juega con el destino.",
+        secuencias: ["Vidente", "Payaso", "Mago", "Sin Rostro", "Marionetista"], dios: "El Loco" },
+      { nombre: "Espectador",  desc: "Observa la mente ajena y camina por los sueños.",
+        secuencias: ["Espectador", "Telépata", "Psiquiatra", "Hipnotista", "Caminante de Sueños"], dios: "Visionario" },
+      { nombre: "Insomne",     desc: "Guardianes de la noche que no necesitan dormir.",
+        secuencias: ["Insomne", "Poeta de Medianoche", "Pesadilla", "Custodio de Almas", "Guardián Espiritual"], dios: "Oscuridad" },
+      { nombre: "Merodeador",  desc: "Ladrones capaces de robar objetos, ideas y hasta destinos.",
+        secuencias: ["Merodeador", "Estafador", "Criptólogo", "Prometeo", "Ladrón de Sueños"], dios: "Error" },
+      { nombre: "Aprendiz",    desc: "Abre puertas, registra hechizos y viaja por el espacio.",
+        secuencias: ["Aprendiz", "Maestro de Trucos", "Astrólogo", "Escriba", "Viajero"], dios: "Puerta" },
+      { nombre: "Cazador",     desc: "Fuego, provocación y estrategia de guerra.",
+        secuencias: ["Cazador", "Provocador", "Piromántico", "Conspirador", "Segador"], dios: "Sacerdote Rojo" },
+      { nombre: "Marinero",    desc: "Dominio del mar, el viento y la tormenta.",
+        secuencias: ["Marinero", "Iracundo", "Navegante", "Bendecido por el Viento", "Cantor del Océano"], dios: "Tirano" },
+      { nombre: "Sol",         desc: "Luz sagrada, purificación y contratos.",
+        secuencias: ["Bardo", "Suplicante de Luz", "Sacerdote Solar", "Notario", "Sacerdote de la Luz"], dios: "Sol" }
+    ];
+
+    // Precio inventado de cada fórmula según la secuencia (entre más alta, más cara)
+    const PRECIOS = { 9: 50, 8: 200, 7: 800, 6: 3000, 5: 10000 };
+
+    // Referencias al HTML
+    const formulario    = document.getElementById("formulario");
+    const inputDesc     = document.getElementById("descripcion");
+    const inputMonto    = document.getElementById("monto");
+    const selectTipo    = document.getElementById("tipo");
+    const listaHTML     = document.getElementById("historial");
+    const mensaje       = document.getElementById("mensaje");
+    const btnLimpiar    = document.getElementById("btnLimpiar");
+    const grimorioHTML  = document.getElementById("grimorio");
+    const buscador      = document.getElementById("buscador");
+    const mensajeGrim   = document.getElementById("mensajeGrimorio");
+
+    const formatoDinero = n =>
+      n.toLocaleString("en-GB", { style: "currency", currency: "GBP" });
+
+    // ==========================================================
+    // [TEMA 5] VALIDACIÓN SIN alert()
+    // En vez de alert(), los errores se escriben DEBAJO de cada
+    // campo (en los <small class="error">) y el campo se pinta
+    // en rojo con la clase .invalido.
+    // ==========================================================
+    function mostrarError(input, idError, texto) {
+      document.getElementById(idError).textContent = texto;
+      input.classList.toggle("invalido", texto !== "");
+      input.setAttribute("aria-invalid", texto !== "");
+    }
+
+    function validar() {
+      const desc  = inputDesc.value.trim();
+      const monto = parseFloat(inputMonto.value);
+      const tipo  = selectTipo.value;
+      let valido = true;
+
+      if (desc === "") {
+        mostrarError(inputDesc, "errorDescripcion", "Escribe una descripción.");
+        valido = false;
+      } else if (desc.length < 3) {
+        mostrarError(inputDesc, "errorDescripcion", "Mínimo 3 caracteres.");
+        valido = false;
+      } else {
+        mostrarError(inputDesc, "errorDescripcion", "");
+      }
+
+      if (isNaN(monto)) {
+        mostrarError(inputMonto, "errorMonto", "Escribe un monto.");
+        valido = false;
+      } else if (monto <= 0) {
+        mostrarError(inputMonto, "errorMonto", "El monto debe ser mayor a 0.");
+        valido = false;
+      } else {
+        mostrarError(inputMonto, "errorMonto", "");
+      }
+
+      if (tipo === "") {
+        mostrarError(selectTipo, "errorTipo", "Elige si es ingreso o gasto.");
+        valido = false;
+      } else {
+        mostrarError(selectTipo, "errorTipo", "");
+      }
+
+      return valido;
+    }
+
+    // Muestra un aviso dentro de la página (reemplazo de alert)
+    function avisar(caja, texto, tipo) {
+      caja.textContent = texto;
+      caja.className = "mensaje " + tipo;
+      setTimeout(() => (caja.className = "mensaje"), 3000);
+    }
+
+    // ==========================================================
+    // [TEMA 4] .map() / .filter() / .reduce()
+    //  - .filter(): se queda solo con los elementos que cumplen
+    //               una condición (ej. solo ingresos).
+    //  - .reduce(): recorre el arreglo y lo "reduce" a un solo
+    //               valor (ej. la suma de todos los montos).
+    //  - .map():    transforma cada elemento en otra cosa
+    //               (ej. cada movimiento -> un <li> de HTML).
+    // ==========================================================
+    function calcularTotales() {
+      const ingresos = movimientos
+        .filter(m => m.tipo === "ingreso")              // .filter()
+        .reduce((suma, m) => suma + m.monto, 0);        // .reduce()
+
+      const gastos = movimientos
+        .filter(m => m.tipo === "gasto")                // .filter()
+        .reduce((suma, m) => suma + m.monto, 0);        // .reduce()
+
+      return { ingresos, gastos, saldo: ingresos - gastos };
+    }
+
+    function render() {
+      // Totales con filter + reduce
+      const { ingresos, gastos, saldo } = calcularTotales();
+      document.getElementById("totalIngresos").textContent = formatoDinero(ingresos);
+      document.getElementById("totalGastos").textContent   = formatoDinero(gastos);
+      const saldoHTML = document.getElementById("saldo");
+      saldoHTML.textContent = formatoDinero(saldo);
+      saldoHTML.className = saldo >= 0 ? "positivo" : "negativo";
+
+      // Historial: .filter() según el botón elegido
+      const visibles = movimientos.filter(m =>
+        filtroActual === "todos" ? true : m.tipo === filtroActual
+      );
+
+      if (visibles.length === 0) {
+        listaHTML.innerHTML = '<li class="vacio">Aún no hay movimientos en el libro de cuentas.</li>';
+      } else {
+        // .map(): cada movimiento se convierte en un <li>, luego se unen con join("")
+        listaHTML.innerHTML = visibles
+          .map(m => `
+            <li class="movimiento ${m.tipo}">
+              <div class="info">
+                <strong>${escaparHTML(m.descripcion)}</strong>
+                <small>${m.fecha}</small>
+              </div>
+              <span class="monto ${m.tipo === "ingreso" ? "positivo" : "negativo"}">
+                ${m.tipo === "ingreso" ? "+" : "-"}${formatoDinero(m.monto)}
+              </span>
+              <button class="btn-borrar" data-id="${m.id}" title="Eliminar">✕</button>
+            </li>`)
+          .join("");
+      }
+
+      document.getElementById("contador").textContent =
+        `${movimientos.length} movimiento${movimientos.length === 1 ? "" : "s"}`;
+    }
+
+    // Dibuja el grimorio usando también .filter(), .map() y .reduce()
+    function renderGrimorio() {
+      const texto = buscador.value.trim().toLowerCase();
+
+      // .filter(): solo los caminos cuyo nombre o alguna secuencia coincide con la búsqueda
+      const caminos = CAMINOS.filter(c =>
+        c.nombre.toLowerCase().includes(texto) ||
+        c.secuencias.some(s => s.toLowerCase().includes(texto))
+      );
+
+      // .reduce(): cuenta cuántas pociones (secuencias) hay en total en los caminos mostrados
+      const totalPociones = caminos.reduce((suma, c) => suma + c.secuencias.length, 0);
+      document.getElementById("contadorGrimorio").textContent =
+        `${caminos.length} caminos · ${totalPociones} fórmulas`;
+
+      if (caminos.length === 0) {
+        grimorioHTML.innerHTML = '<p class="vacio">Ningún camino coincide con tu búsqueda.</p>';
+        return;
+      }
+
+      // .map(): cada camino -> una tarjeta; cada secuencia -> un <li>
+      grimorioHTML.innerHTML = caminos
+        .map(c => `
+          <article class="camino">
+            <h3>Camino del ${c.nombre}</h3>
+            <p class="desc">${c.desc}</p>
+            <ul class="secuencias">
+              ${c.secuencias
+                .map((s, i) => {
+                  const num = 9 - i;
+                  return `
+                    <li class="secuencia">
+                      <span><span class="num">Sec. ${num}</span>${s}</span>
+                      <button class="btn-comprar" data-camino="${c.nombre}" data-pocion="${s}" data-num="${num}">
+                        ${formatoDinero(PRECIOS[num])}
+                      </button>
+                    </li>`;
+                })
+                .join("")}
+            </ul>
+            <p class="dios">Secuencia 0 · ${c.dios}</p>
+          </article>`)
+        .join("");
+    }
+
+    // Evita que alguien meta etiquetas HTML en la descripción
+    function escaparHTML(texto) {
+      const div = document.createElement("div");
+      div.textContent = texto;
+      return div.innerHTML;
+    }
+
+    // ---------- Eventos ----------
+
+    // Registrar movimiento
+    formulario.addEventListener("submit", e => {
+      e.preventDefault();               // evita que la página se recargue
+      mensaje.className = "mensaje";
+
+      if (!validar()) return;           // si hay errores, no se agrega (TEMA 5)
+
+      movimientos.unshift({
+        id: Date.now(),
+        descripcion: inputDesc.value.trim(),
+        monto: parseFloat(inputMonto.value),
+        tipo: selectTipo.value,
+        fecha: new Date().toLocaleString("es-MX")
+      });
+
+      guardarMovimientos();             // guarda en localStorage (TEMA 6)
+      render();
+      formulario.reset();
+      avisar(mensaje, "✔ Movimiento registrado.", "ok");   // aviso en la página, no alert()
+    });
+
+    // Quitar el error en cuanto el usuario corrige el campo
+    [inputDesc, inputMonto, selectTipo].forEach(campo =>
+      campo.addEventListener("input", () => {
+        campo.classList.remove("invalido");
+        campo.parentElement.querySelector(".error").textContent = "";
+      })
+    );
+
+    // Comprar una fórmula del grimorio: se registra como gasto
+    grimorioHTML.addEventListener("click", e => {
+      const boton = e.target.closest(".btn-comprar");
+      if (!boton) return;
+      const precio = PRECIOS[boton.dataset.num];
+      const { saldo } = calcularTotales();
+
+      // Validación sin alert(): si no alcanza el dinero, se avisa en la página
+      if (precio > saldo) {
+        avisar(mensajeGrim,
+          `No te alcanza: la fórmula cuesta ${formatoDinero(precio)} y tu saldo es ${formatoDinero(saldo)}.`,
+          "falla");
+        return;
+      }
+
+      movimientos.unshift({
+        id: Date.now(),
+        descripcion: `Fórmula Sec. ${boton.dataset.num} ${boton.dataset.pocion} (${boton.dataset.camino})`,
+        monto: precio,
+        tipo: "gasto",
+        fecha: new Date().toLocaleString("es-MX")
+      });
+      guardarMovimientos();
+      render();
+      avisar(mensajeGrim, `✔ Compraste la fórmula de ${boton.dataset.pocion}. Cuidado con perder el control.`, "ok");
+    });
+
+    buscador.addEventListener("input", renderGrimorio);
+
+    // Eliminar un movimiento (usa .filter() para quitarlo del arreglo)
+    listaHTML.addEventListener("click", e => {
+      const boton = e.target.closest(".btn-borrar");
+      if (!boton) return;
+      const id = Number(boton.dataset.id);
+      movimientos = movimientos.filter(m => m.id !== id);
+      guardarMovimientos();
+      render();
+    });
+
+    // Filtros del historial
+    document.querySelectorAll(".filtros button").forEach(boton =>
+      boton.addEventListener("click", () => {
+        document.querySelectorAll(".filtros button").forEach(b => b.classList.remove("activo"));
+        boton.classList.add("activo");
+        filtroActual = boton.dataset.filtro;
+        render();
+      })
+    );
+
+    // Borrar todo: pide confirmar con un segundo clic (sin confirm() ni alert())
+    let esperandoConfirmacion = false;
+    btnLimpiar.addEventListener("click", () => {
+      if (movimientos.length === 0) return;
+      if (!esperandoConfirmacion) {
+        esperandoConfirmacion = true;
+        btnLimpiar.textContent = "¿Seguro? Clic otra vez";
+        btnLimpiar.classList.add("confirmar");
+        setTimeout(() => {
+          esperandoConfirmacion = false;
+          btnLimpiar.textContent = "Borrar todo";
+          btnLimpiar.classList.remove("confirmar");
+        }, 3000);
+        return;
+      }
+      movimientos = [];
+      localStorage.removeItem(CLAVE);
+      esperandoConfirmacion = false;
+      btnLimpiar.textContent = "Borrar todo";
+      btnLimpiar.classList.remove("confirmar");
+      render();
+    });
+
+    // Al abrir la página, se dibuja lo que ya estaba guardado
+    render();
+    renderGrimorio();
+  </script>
+</body>
+</html>
